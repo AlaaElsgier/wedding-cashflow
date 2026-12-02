@@ -1,0 +1,18 @@
+{
+  "id": "./app",
+  "name": "خطة التدفق النقدي",
+  "short_name": "التدفق النقدي",
+  "description": "خطط لزواجك أو بيتك شهرًا بشهر، وتابع خزينتك وأخطر نقطة عجز.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFF2DF",
+  "theme_color": "#4A071B",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

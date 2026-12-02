@@ -1,0 +1,69 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:5.7
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-pass
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-root-pass" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Server tests
+        working-directory: server
+        run: npm ci && npm test
+        env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASSWORD: ci-root-pass }
+      - name: Client tests and build
+        working-directory: client
+        run: |
+          npm ci
+          node --test test/plan.test.mjs test/phase5.test.mjs test/offline.test.mjs
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: client-dist, path: client/dist, retention-days: 2 }
+
+  publish:
+    # Builds a ready-to-run `release` branch. cPanel pulls it (Git Version Control -> Deploy HEAD Commit),
+    # so the host never needs inbound SSH from GitHub.
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: client-dist, path: client/dist }
+      - name: Assemble release
+        run: |
+          mkdir release
+          cp -r server/src server/package.json server/package-lock.json server/schema.sql release/
+          cp -r client/dist release/public
+          cp -r deploy release/deploy
+          cp deploy/cpanel.yml release/.cpanel.yml
+      - name: Push release branch
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init -q -b release
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Release ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" release
