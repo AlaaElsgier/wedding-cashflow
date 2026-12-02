@@ -53,7 +53,7 @@ cPanel → **Setup Node.js App** → **Create Application**:
 | Application mode | Production |
 | Application root | `wct-app` (مجلد جديد في حسابك؛ ينشئه النشر الأول) |
 | Application URL | النطاق `manassat.co` + المسار `weddingCashflow` |
-| Application startup file | `src/index.js` |
+| Application startup file | `start.cjs` |
 
 ثم أضف المتغيرات (Environment variables) من نفس الصفحة:
 
