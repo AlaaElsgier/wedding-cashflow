@@ -5,14 +5,15 @@
 
 ## 0. ما الذي سيحدث؟
 
-1. ترفع الكود إلى مستودع GitHub خاص.
-2. كل مرة تدفع (push) إلى الفرع `main` يشغّل GitHub: الاختبارات، ثم بناء الواجهة، ثم نسخ الملفات إلى الاستضافة عبر SSH، ثم تحديث قاعدة البيانات وإعادة تشغيل التطبيق. إن فشل أي اختبار لا يُنشر شيء.
-3. التطبيق يقدّم الواجهة والـ API معًا من نفس العنوان، فلا مشكلة CORS ولا خدمة خارجية.
+1. ترفع الكود إلى مستودع GitHub (عام، لأن cPanel لا يقبل بيانات دخول في رابط الاستنساخ ولا مفاتيح SSH بلا عبارة مرور؛ لا تضع أسرارًا في المستودع).
+2. كل مرة تدفع (push) إلى الفرع `main` يشغّل GitHub: الاختبارات، ثم بناء الواجهة، ثم إضافة إصدار جديد فوق الفرع الجاهز `release`. إن فشل أي اختبار لا يُنشر شيء.
+3. من cPanel تسحب `release` وتضغط Deploy، فيُحدَّث التطبيق وقاعدة البيانات ويُعاد تشغيله (لا يلزم SSH خارجي).
+4. التطبيق يقدّم الواجهة والـ API معًا من نفس العنوان، فلا مشكلة CORS ولا خدمة خارجية.
 
 ## 1. ما تحتاجه
 
 - حساب GitHub ومستودع خاص جديد (مثلًا `wedding-cashflow`).
-- دخول إلى cPanel، وخدمة **SSH Access** مفعّلة في باقتك (اسأل الدعم إن لم تظهر).
+- دخول إلى cPanel مع **Git Version Control** و**Terminal**.
 - Node.js 18 أو أحدث في **Setup Node.js App** (نختار 20 إن وُجد).
 - الموقع يعمل على HTTPS (الكوكي «آمن» ولا يعمل بدونه).
 
@@ -73,13 +74,9 @@ cPanel → **Setup Node.js App** → **Create Application**:
 
 ## 5. النشر عبر Git Version Control (لا يحتاج SSH خارجي)
 
-اعتُمد هذا الأسلوب لأن SSH الخارجي مغلق على هذه الاستضافة (المنفذ 22 يرفض الاتصال). المستودع خاص، وGitHub يبني فرعًا جاهزًا اسمه `release`، وcPanel يسحبه من الداخل.
+اعتُمد هذا الأسلوب لأن SSH الخارجي مغلق على هذه الاستضافة (المنفذ 22 يرفض الاتصال). المستودع عام، وGitHub يبني فرعًا جاهزًا اسمه `release`، وcPanel يسحبه من الداخل.
 
-### 5.1 مفتاح قراءة للمستودع
-1. في Terminal بـcPanel: `cat ~/.ssh/id_rsa.pub` وانسخ السطر (إن لم يوجد، ولّد مفتاحًا من SSH Access ← Generate a New Key).
-2. في GitHub: المستودع ← Settings ← **Deploy keys** ← Add deploy key، والصق المفتاح، **واترك «Allow write access» غير مفعّل**.
-
-### 5.2 دفع الكود
+### 5.1 دفع الكود
 ```bash
 git init -b main && git add . && git commit -m "Initial release"
 git remote add origin https://github.com/AlaaElsgier/wedding-cashflow.git
@@ -87,14 +84,14 @@ git push -u origin main
 ```
 بعد الدفع افتح تبويب **Actions**: عند نجاح الاختبارات يظهر الفرع `release` في المستودع.
 
-### 5.3 ربط cPanel
+### 5.2 ربط cPanel
 cPanel ← **Git Version Control** ← Create:
-- Clone URL: `git@github.com:AlaaElsgier/wedding-cashflow.git`
+- Clone URL: `https://github.com/AlaaElsgier/wedding-cashflow.git`
 - Repository Path: `/home/teclubsc/repositories/wedding-cashflow`
 بعد الإنشاء: **Manage** ← غيّر الفرع إلى `release` (Checked-Out Branch) ← **Update from Remote**.
 
-### 5.4 النشر (في كل تحديث)
-Manage ← **Update from Remote** ثم تبويب Pull or Deploy ← **Deploy HEAD Commit**. السكربت `deploy/cpanel-deploy.sh` ينسخ الملفات إلى `~/wct-app` ويثبّت الاعتماديات ويحدّث القاعدة ويعيد تشغيل التطبيق.
+### 5.3 النشر (في كل تحديث)
+Manage ← **Update from Remote** (يعمل كتقدّم عادي لأن `release` يُبنى تراكميًا ولا يُستبدل بالقوة) ثم تبويب Pull or Deploy ← **Deploy HEAD Commit**. السكربت `deploy/cpanel-deploy.sh` ينسخ الملفات إلى `~/wct-app` ويثبّت الاعتماديات ويحدّث القاعدة ويعيد تشغيل التطبيق.
 
 ## 6. أول تشغيل: التحقق
 
@@ -102,7 +99,7 @@ Manage ← **Update from Remote** ثم تبويب Pull or Deploy ← **Deploy HE
 - أنشئ حسابًا، وأضف بندًا، وأعد تحميل الصفحة: البيانات باقية.
 - أوقف الإنترنت على الجوال وأعد التحميل: يفتح من النسخة المحفوظة.
 - `https://manassat.co/weddingCashflow/api/me` بدون دخول يجب أن يرد `401`.
-- الأسرار القديمة (`SSH_*` و`APP_DIR`...) في GitHub غير مستعملة الآن ويمكن حذفها.
+- الأسرار القديمة (`SSH_*` و`APP_DIR`...) في GitHub غير مستعملة الآن ويمكن حذفها. ملف بدء التطبيق في cPanel هو `start.cjs`.
 
 ## 7. حساب المسؤول
 
@@ -143,7 +140,7 @@ cPanel → **Cron Jobs** → إضافة:
 
 ## 9. التحديثات بعد ذلك
 
-كل تعديل تدفعه إلى `main` ينشر نفسه. لا تلمس الملفات في الاستضافة يدويًا (النشر التالي يستبدلها). الإعدادات السرّية تبقى في `~/wct.env` ومتغيرات cPanel.
+كل تعديل تدفعه إلى `main` يبني إصدارًا جديدًا في `release`؛ ثم Update from Remote ← Deploy HEAD Commit في cPanel. لا تلمس الملفات في الاستضافة يدويًا (النشر التالي يستبدلها). الإعدادات السرّية تبقى في `~/wct.env` ومتغيرات cPanel.
 المستخدمون الذين فتحوا التطبيق يحصلون على الإصدار الجديد عند فتحه مرة أخرى بالإنترنت.
 
 ## 10. مشاكل متوقعة
@@ -151,7 +148,8 @@ cPanel → **Cron Jobs** → إضافة:
 | العَرَض | السبب والحل |
 |---|---|
 | الصفحة تعطي 503 أو «Incomplete response» | افتح Setup Node.js App وانظر آخر سطور السجل؛ غالبًا متغير بيئة ناقص أو `npm install` لم يكتمل. اضغط Restart. |
-| النشر يفشل عند rsync | تأكد من الترخيص (Authorize) للمفتاح العام ومن صحة `SSH_KNOWN_HOSTS` ورقم المنفذ. |
+| Update from Remote يشكو من «Diverging branches» | (حدث فقط مع الفرع القديم المستبدل بالقوة) نفّذ في Terminal: `cd ~/repositories/wedding-cashflow && git fetch origin release && git reset --hard origin/release` ثم Deploy HEAD Commit. |
+| الصفحة 500 «could not be started» | تأكد أن ملف بدء التطبيق `start.cjs` وأن `~/wct.env` يحوي اسم القاعدة والمستخدم الحقيقيين (بادئة cPanel). |
 | يسجّل الدخول ثم يخرج فورًا | الكوكي «آمن» ويحتاج HTTPS؛ تأكد من `TRUST_PROXY=1` ومن أن الموقع على https. |
 | «Access denied» لقاعدة البيانات | أضف المستخدم إلى القاعدة بكل الصلاحيات، وتأكد أن الاسم يحمل بادئة cPanel. |
 | تغيّر الواجهة ولا تظهر عند المستخدم | يتحدث التطبيق عند الفتح التالي بالإنترنت؛ أغلق التطبيق وافتحه مجددًا. |

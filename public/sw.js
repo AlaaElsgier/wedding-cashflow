@@ -1,6 +1,6 @@
 /* Service worker: keeps the app shell on the device so it opens offline.
    It never touches /api/ (plan data is handled by the app itself, see lib/offline.ts) and never caches anything cross-origin. */
-const BUILD = 'mx6bivg0';
+const BUILD = 'mx6g7fxz';
 const CACHE = 'wct-shell-' + BUILD;
 const SCOPE = new URL(self.registration.scope).pathname; // e.g. /weddingCashflow/
 const INDEX = SCOPE;
