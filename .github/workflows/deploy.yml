@@ -52,7 +52,7 @@ jobs:
       - name: Assemble release
         run: |
           mkdir release
-          cp -r server/src server/package.json server/package-lock.json server/schema.sql release/
+          cp -r server/src server/start.cjs server/package.json server/package-lock.json server/schema.sql release/
           cp -r client/dist release/public
           cp -r deploy release/deploy
           cp deploy/cpanel.yml release/.cpanel.yml

@@ -13,7 +13,7 @@ NODE_VER="${NODE_VER:-20}"
 # Replace code but keep what cPanel manages in the app root (node_modules link, tmp, logs).
 rm -rf "$APP_DIR/src" "$APP_DIR/public" "$APP_DIR/deploy"
 cp -a "$SRC/src" "$SRC/public" "$SRC/deploy" "$APP_DIR/"
-cp -a "$SRC/package.json" "$SRC/package-lock.json" "$SRC/schema.sql" "$APP_DIR/"
+cp -a "$SRC/package.json" "$SRC/package-lock.json" "$SRC/schema.sql" "$SRC/start.cjs" "$APP_DIR/"
 chmod +x "$APP_DIR"/deploy/*.sh 2>/dev/null || true
 
 cd "$APP_DIR"
